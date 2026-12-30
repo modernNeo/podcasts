@@ -16,6 +16,8 @@ class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
     def run(self, information):
         youtube_dlp_logger = Loggers.get_logger("youtube_dlp")
         full_path = information['filename']
+        successfully_processed = False
+        error = None
         if os.path.exists(full_path):
             youtube_dlp_logger.info("###############################################")
             youtube_dlp_logger.info(f"# Starting Post-Processing video {full_path} #")
@@ -27,12 +29,8 @@ class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
                 youtube_id = information['id']
                 current_file_name = full_path[slash_indices[number_of_slashes - 1] + 1:]
                 youtube_dlp_logger.info(f"[youtube_video_post_processor.py run()] {current_file_name=}")
-                if information['timestamp'] is None:
-                    youtube_dlp_logger.error(f"[youtube_video_post_processor.py run()] {information['timestamp']=}")
-                    youtube_dlp_logger.error("##############################################")
-                    youtube_dlp_logger.error(f"# Unable to Post-Process video {full_path}  #")
-                    youtube_dlp_logger.error("##############################################")
-                else:
+                if information['timestamp'] is not None:
+                    youtube_dlp_logger.debug(f"[youtube_video_post_processor.py run()] {information['timestamp']=}")
                     timestamp, cbc_vancouver_news_video = get_timestamp(
                         information, current_file_name,podcast_being_processed
                     )
@@ -135,15 +133,25 @@ class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
                             youtube_podcast_video_grouping.save()
                             youtube_dlp_logger.info(
                                 f"[youtube_video_post_processor.py run()] {youtube_podcast_video_grouping} saved")
-                    youtube_dlp_logger.info("###############################################")
-                    youtube_dlp_logger.info(f"# Finished Post-Processing video {full_path} #")
-                    youtube_dlp_logger.info("###############################################")
+                        successfully_processed = True
+                    else:
+                        error = "unable to get a timestamp"
+                        os.remove(full_path)
+                else:
+                    error = f"{information['timestamp']=}"
+                    os.remove(full_path)
             else:
-                youtube_dlp_logger.error("##############################################")
-                youtube_dlp_logger.error(f"# Unable to Post-Process video {full_path}  #")
-                youtube_dlp_logger.error("##############################################")
+                error = "no podcast being processed"
+                os.remove(full_path)
+        else:
+            error = f"{full_path} does not exist"
+        if successfully_processed:
+            youtube_dlp_logger.info("###############################################")
+            youtube_dlp_logger.info(f"# Finished Post-Processing video {full_path} #")
+            youtube_dlp_logger.info("###############################################")
         else:
             youtube_dlp_logger.error("##############################################")
             youtube_dlp_logger.error(f"# Unable to Post-Process video {full_path}  #")
+            youtube_dlp_logger.error(f"# {error=} #")
             youtube_dlp_logger.error("##############################################")
         return [], information
