@@ -11,7 +11,6 @@ def get_timestamp(information, current_file_name, podcast_being_processed):
     youtube_dlp_logger = Loggers.get_logger("youtube_dlp")
     cbc_vancouver_news_video = is_cbc_vancouver_video(current_file_name)
     the_national_video = video_has_national_in_first_chapter(information)
-    youtube_dlp_logger.info(f"[get_timestamp.py get_timestamp()] {information['timestamp']=}")
     if cbc_vancouver_news_video:
         timestamp = get_cbc_vancouver_timestamp(current_file_name)
         if timestamp:
