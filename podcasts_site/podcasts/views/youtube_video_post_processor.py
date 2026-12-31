@@ -180,6 +180,8 @@ class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
                 else:
                     info_copy = _safe_deepcopy_dict(information, youtube_dlp_logger)
                     info_copy["formats"] = None
+                    info_copy["subtitles"] = None
+                    info_copy["automatic_captions"] = None
                     youtube_dlp_logger.error(
                         "info_copy is %s",
                         json.dumps(info_copy, indent=4, default=_json_default),
