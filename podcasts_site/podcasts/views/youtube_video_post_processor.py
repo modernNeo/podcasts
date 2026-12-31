@@ -1,3 +1,4 @@
+import json
 import os
 
 from yt_dlp import postprocessor
@@ -138,6 +139,7 @@ class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
                         error = "unable to get a timestamp"
                         os.remove(full_path)
                 else:
+                    youtube_dlp_logger.error(f"information is {json.dumps(information, indent=4)}")
                     error = f"{information['timestamp']=}"
                     os.remove(full_path)
             else:
