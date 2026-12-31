@@ -10,6 +10,9 @@ from podcasts.views.timestamps.get_timestamp import get_timestamp
 from podcasts.views.update_podcast_being_processed import update_podcast_being_processed
 
 
+def _json_default(obj):
+    return getattr(obj, "__name__", None) or repr(obj)
+
 class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
     def __init__(self):
         super(YouTubeVideoPostProcessor, self).__init__(None)
@@ -139,7 +142,11 @@ class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
                         error = "unable to get a timestamp"
                         os.remove(full_path)
                 else:
-                    youtube_dlp_logger.error(f"information is {json.dumps(information, indent=4)}")
+                    youtube_dlp_logger.error(
+                        "information is %s",
+                        json.dumps(information, indent=4, default=_json_default),
+                    )
+                    # youtube_dlp_logger.error(f"information is {json.dumps(information, indent=4)}")
                     error = f"{information['timestamp']=}"
                     os.remove(full_path)
             else:
