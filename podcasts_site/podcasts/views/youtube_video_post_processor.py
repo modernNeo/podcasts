@@ -14,6 +14,41 @@ from podcasts.views.update_podcast_being_processed import update_podcast_being_p
 def _json_default(obj):
     return getattr(obj, "__name__", None) or repr(obj)
 
+def _find_uncopyable_path(obj, path):
+    try:
+        copy.deepcopy(obj)
+        return None
+    except Exception as exc:
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                found = _find_uncopyable_path(v, f"{path}[{k!r}]")
+                if found:
+                    return found
+        elif isinstance(obj, (list, tuple)):
+            for idx, item in enumerate(obj):
+                found = _find_uncopyable_path(item, f"{path}[{idx}]")
+                if found:
+                    return found
+        return f"{path} (type={type(obj).__name__}): {exc}"
+
+def _safe_deepcopy_dict(information, logger):
+    copied = {}
+    for key, value in information.items():
+        try:
+            copied[key] = copy.deepcopy(value)
+        except Exception as exc:
+            bad_path = _find_uncopyable_path(value, f"information[{key!r}]")
+            logger.error(
+                "deepcopy failed on key=%r (type=%s): %s | path=%s",
+                key,
+                type(value).__name__,
+                exc,
+                bad_path,
+            )
+            # Keep original reference so logging/debugging can continue
+            copied[key] = value
+    return copied
+
 class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
     def __init__(self):
         super(YouTubeVideoPostProcessor, self).__init__(None)
@@ -143,8 +178,8 @@ class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
                         error = "unable to get a timestamp"
                         os.remove(full_path)
                 else:
-                    info_copy = copy.deepcopy(information)
-                    info_copy['formats'] = None
+                    info_copy = _safe_deepcopy_dict(information, youtube_dlp_logger)
+                    info_copy["formats"] = None
                     youtube_dlp_logger.error(
                         "info_copy is %s",
                         json.dumps(info_copy, indent=4, default=_json_default),
