@@ -52,13 +52,14 @@ class CustomDL(yt_dlp.YoutubeDL):
     def _get_active_video_id(self):
         """Attempts to look at the intercepted URL first, then falls back to regex."""
         # 1. Use our custom intercepted URL if it's set
-        if self._currently_parsing_url:
+        current_url = getattr(self, '_currently_parsing_url', None)
+        if current_url:
             # Simple regex helper to grab an 11-char ID from a Youtube link if possible
             match = re.search(r'(?:v=|\/v\/|embed\/|youtu\.be\/|\/shorts\/|^)([a-zA-Z0-9_-]{11})',
-                              self._currently_parsing_url)
+                              current_url)
             if match:
                 return match.group(1)
-            return self._currently_parsing_url
+            return current_url
 
         # 2. Hard fallback to inspecting the active extractor if it *did* happen to load
         curr_ie = getattr(self, '_current_ie', None)
