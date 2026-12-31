@@ -149,7 +149,6 @@ class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
                         "info_copy is %s",
                         json.dumps(info_copy, indent=4, default=_json_default),
                     )
-                    # youtube_dlp_logger.error(f"information is {json.dumps(information, indent=4)}")
                     error = f"{info_copy['timestamp']=}"
                     os.remove(full_path)
             else:
