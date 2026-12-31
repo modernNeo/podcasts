@@ -1,3 +1,4 @@
+import copy
 import json
 import os
 
@@ -142,12 +143,14 @@ class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
                         error = "unable to get a timestamp"
                         os.remove(full_path)
                 else:
+                    info_copy = copy.deepcopy(information)
+                    info_copy['formats'] = None
                     youtube_dlp_logger.error(
-                        "information is %s",
-                        json.dumps(information, indent=4, default=_json_default),
+                        "info_copy is %s",
+                        json.dumps(info_copy, indent=4, default=_json_default),
                     )
                     # youtube_dlp_logger.error(f"information is {json.dumps(information, indent=4)}")
-                    error = f"{information['timestamp']=}"
+                    error = f"{info_copy['timestamp']=}"
                     os.remove(full_path)
             else:
                 error = "no podcast being processed"
