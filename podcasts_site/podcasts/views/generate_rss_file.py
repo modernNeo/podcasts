@@ -6,6 +6,11 @@ from podgen import Category, Podcast, Person, Episode, Media
 from podcasts.models import YouTubePodcast, CustomList, RSSPodcastFeed
 
 
+def generate_rss_file_from_id(podcast_id:int):
+    podcast = YouTubePodcast.objects.all().filter(id=podcast_id).first()
+    if podcast:
+        generate_rss_file(podcast)
+
 def generate_rss_file(youtube_podcast: YouTubePodcast):
     subcategory = None
     try:

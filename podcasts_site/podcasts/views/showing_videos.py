@@ -4,7 +4,7 @@ from querystring_parser import parser
 
 from podcasts.models import YouTubePodcast, CronSchedule, YouTubeVideo, CustomList, CustomListEntry, RSSPodcastFeed
 from podcasts.views.delete_podcast import delete_podcast
-from podcasts.views.generate_rss_file import generate_rss_file, generate_custom_list_rss_file
+from podcasts.views.generate_rss_file import generate_rss_file, generate_custom_list_rss_file, generate_rss_file_from_id
 from podcasts.views.reset_podcast import reset_podcast
 from podcasts.views.setup_logger import Loggers
 
@@ -70,7 +70,7 @@ def showing_videos(request):
             podcast.cbc_news = request.POST.get('cbc_news', False) == 'on'
             podcast.youtube_id = request.POST.get('youtube_id', False) == 'on'
             podcast.save()
-            generate_rss_file(podcast)
+            generate_rss_file_from_id(podcast.id)
     elif request.POST.get("action", False) == 'Delete':
         delete_podcast(request.POST['id'])
     elif request.POST.get("action", False) == "Reset":
@@ -79,31 +79,27 @@ def showing_videos(request):
         video = YouTubeVideo.objects.all().filter(id=int(request.POST['video_id'])).first()
         if video:
             video.delete()
-            generate_rss_file(video.podcast)
+            generate_rss_file_from_id(video.podcast.id)
     elif request.POST.get("action", False) == "Unhide" or request.POST.get("action", False) == "Hide":
         video_id = request.POST['video_id']
         youtube_dlp_logger.info(f"processing video with ID of [{video_id}]")
         youtube_video = YouTubeVideo.objects.all().filter(id=int(video_id)).first()
-        youtube_podcast = youtube_video.podcast
         if youtube_video:
             youtube_video.manually_hide = request.POST.get("action", False) == "Hide"
             youtube_dlp_logger.info(f"video [{youtube_video}] with id {video_id} is set as {'' if youtube_video.manually_hide else 'not '}hidden")
             youtube_video.save()
-            youtube_podcast.refresh_from_db()
-            generate_rss_file(youtube_podcast)
+            generate_rss_file_from_id(youtube_video.podcast.id)
         else:
             youtube_dlp_logger.error(f"could not find a video with ID [{video_id}]")
     elif request.POST.get("action", False) == "unpublish" or request.POST.get("action", False) == "publish":
         video_id = request.POST['video_id']
         youtube_dlp_logger.info(f"processing video with ID of [{video_id}]")
         youtube_video = YouTubeVideo.objects.all().filter(id=int(video_id)).first()
-        youtube_podcast = youtube_video.podcast
         if youtube_video:
             youtube_video.published = request.POST.get("action", False) == "publish"
             youtube_dlp_logger.info(f"video [{youtube_video}] with id {video_id} is set as {'' if youtube_video.published else 'not '}published")
             youtube_video.save()
-            youtube_podcast.refresh_from_db()
-            generate_rss_file(youtube_podcast)
+            generate_rss_file_from_id(youtube_video.podcast.id)
         else:
             youtube_dlp_logger.error(f"could not find a video with ID [{video_id}]")
 
