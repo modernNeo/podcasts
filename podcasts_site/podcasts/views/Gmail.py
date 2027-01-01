@@ -53,7 +53,7 @@ class Gmail:
                 self.logger.error(f"[Gmail __init__()] experienced following error when initializing.\n{e}")
                 self.error_message = f"{e}"
 
-    def send_email(self, subject, body, to_email, to_name, from_name="podcasts site", attachments=None):
+    def send_email(self, subject, body, to_email, to_name, from_name="podcasts site", attachments=None, max_chunk_bytes : int = 15 * 1024 * 1024):
         """
         send email to the specified email address
 
@@ -73,27 +73,71 @@ class Gmail:
             number_of_retries = 0
             while number_of_retries < self.max_number_of_retries:
                 try:
-                    msg = MIMEMultipart()
-                    msg['From'] = from_name + " <" + self.from_email + ">"
-                    msg['To'] = to_name + " <" + to_email + ">"
-                    msg['Subject'] = subject
-                    if body:
-                        msg.attach(MIMEText(body))
+                    all_message_attachments = []
+                    all_bytes = 0
 
+                    messages_to_attachment = []
                     if attachments is not None:
                         for attachment in attachments:
-                            if os.path.exists(attachment):
-                                try:
-                                    self.logger.info("trying to attach {}".format(attachment))
-                                    package = open(attachment, 'rb')
-                                    payload = MIMEBase('application', 'octet-stream')
-                                    payload.set_payload(package.read())
-                                    encoders.encode_base64(payload)
-                                    payload.add_header('Content-Disposition', "attachment; filename={}".format(attachment))
-                                    msg.attach(payload)
-                                    self.logger.info("{} has been attached".format(attachment))
-                                except Exception as e:
-                                    self.logger.info(f"{attachment} could not be attached. Error: {e}")
+                            if not os.path.exists(attachment):
+                                continue
+
+                            with open(attachment, "r", encoding="utf-8", errors="replace") as f:
+                                attachment_contents = f.read()
+                                lines = attachment_contents.splitlines(keepends=True)
+                                start_boundary = 0
+                                current_line = 1
+                                part_num = 1
+                                stem, ext = os.path.splitext(attachment)
+                                ext = ext or ".txt"
+
+                                for line in lines:
+                                    line_bytes = len(line.encode("utf-8"))
+                                    if ((all_bytes + line_bytes) > max_chunk_bytes):
+                                        part_path = f"{stem}_part{part_num}{ext}"
+                                        with open(part_path, "w", encoding="utf-8") as out:
+                                            out.write("".join(lines[start_boundary:current_line]))
+                                        messages_to_attachment.append(part_path)
+                                        all_message_attachments.append(messages_to_attachment)
+                                        messages_to_attachment = []
+                                        start_boundary = current_line
+                                        part_num += 1
+                                        all_bytes = 0
+                                    all_bytes += line_bytes
+                                    current_line += 1
+
+                                if part_num == 1:
+                                    messages_to_attachment.append(attachment)
+                                    all_message_attachments.append(messages_to_attachment)
+                                else:
+                                    part_path = f"{stem}_part{part_num}{ext}"
+                                    with open(part_path, "w", encoding="utf-8") as out:
+                                        out.write("".join(lines[start_boundary:]))
+                                    messages_to_attachment.append(part_path)
+                                    all_message_attachments.append(messages_to_attachment)
+                                    messages_to_attachment = []
+                    if len(all_message_attachments) == 0:
+                        all_message_attachments.append(messages_to_attachment)
+
+                    for message_specific_attachments in all_message_attachments:
+                        for message_specific_attachment in message_specific_attachments:
+                            try:
+                                msg = MIMEMultipart()
+                                msg['From'] = from_name + " <" + self.from_email + ">"
+                                msg['To'] = to_name + " <" + to_email + ">"
+                                msg['Subject'] = subject
+                                if body:
+                                    msg.attach(MIMEText(body))
+                                payload = MIMEBase('application', 'octet-stream')
+                                package = open(message_specific_attachment, 'rb')
+                                payload.set_payload(package.read())
+                                encoders.encode_base64(payload)
+                                payload.add_header('Content-Disposition', "attachment; filename={}".format(message_specific_attachment))
+                                self.logger.info("trying to attach {}".format(message_specific_attachment))
+                                msg.attach(payload)
+                                self.logger.info("{} has been attached".format(message_specific_attachment))
+                            except Exception as e:
+                                self.logger.info(f"{message_specific_attachment} could not be attached. Error: {e}")
                     self.logger.info(f"[Gmail send_email()] sending email to {to_email}")
                     self.server.send_message(from_addr=self.from_email, to_addrs=to_email, msg=msg)
                     return True, None
