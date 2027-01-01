@@ -182,6 +182,8 @@ class YouTubeVideoPostProcessor(postprocessor.common.PostProcessor):
                     info_copy["formats"] = None
                     info_copy["subtitles"] = None
                     info_copy["automatic_captions"] = None
+                    info_copy["thumbnails"] = None
+                    info_copy['chapters'] = None
                     youtube_dlp_logger.error(
                         "info_copy is %s",
                         json.dumps(info_copy, indent=4, default=_json_default),
