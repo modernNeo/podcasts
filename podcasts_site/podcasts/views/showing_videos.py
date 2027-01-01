@@ -4,7 +4,8 @@ from querystring_parser import parser
 
 from podcasts.models import YouTubePodcast, CronSchedule, YouTubeVideo, CustomList, CustomListEntry, RSSPodcastFeed
 from podcasts.views.delete_podcast import delete_podcast
-from podcasts.views.generate_rss_file import generate_custom_list_rss_file, generate_rss_file_from_id
+from podcasts.views.generate_rss_file import generate_rss_file_from_id, \
+    generate_custom_list_rss_file_from_id
 from podcasts.views.reset_podcast import reset_podcast
 from podcasts.views.setup_logger import Loggers
 
@@ -120,7 +121,7 @@ def showing_videos(request):
                 CustomListEntry(podcast=podcast, custom_list=custom_list).save()
             for rss_podcast_feed in rss_podcast_feeds:
                 CustomListEntry(external_podcast=rss_podcast_feed, custom_list=custom_list).save()
-            generate_custom_list_rss_file(custom_list.id)
+            generate_custom_list_rss_file_from_id(custom_list.id)
     elif request.POST.get("action", False) == "delete_custom_list":
         post_dict = parser.parse(request.POST.urlencode())
         if 'custom_list_id' in post_dict:
@@ -156,7 +157,7 @@ def showing_videos(request):
                 for rss_podcast_feed in rss_podcast_feeds:
                     if rss_podcast_feed.id not in external_current_list_entries_ids:
                         CustomListEntry(external_podcast=rss_podcast_feed, custom_list=custom_list).save()
-            generate_custom_list_rss_file(custom_list.id)
+            generate_custom_list_rss_file_from_id(custom_list.id)
     elif request.POST.get("action", False) == "track_rss_feed":
         RSSPodcastFeed(url=request.POST['url']).save()
     elif request.POST.get("action", False) == "delete_rss_feed":

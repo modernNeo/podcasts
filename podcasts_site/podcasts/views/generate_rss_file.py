@@ -9,9 +9,9 @@ from podcasts.models import YouTubePodcast, CustomList, RSSPodcastFeed
 def generate_rss_file_from_id(podcast_id:int):
     podcast = YouTubePodcast.objects.all().filter(id=podcast_id).first()
     if podcast:
-        generate_rss_file(podcast)
+        _generate_rss_file(podcast)
 
-def generate_rss_file(youtube_podcast: YouTubePodcast):
+def _generate_rss_file(youtube_podcast: YouTubePodcast):
     subcategory = None
     try:
         if youtube_podcast.category == 'News & Politics':
@@ -24,7 +24,7 @@ def generate_rss_file(youtube_podcast: YouTubePodcast):
         category = None
     except TypeError:
         return
-    videos = youtube_podcast.youtubevideo_set.all().exclude(Q(hide=True) | Q(manually_hide=True) | Q(published=False)).order_by('-date')
+    videos = filter_for_public_videos(youtube_podcast)
     p = Podcast(
         name=youtube_podcast.frontend_name,
         description=youtube_podcast.description,
@@ -56,13 +56,18 @@ def generate_rss_file(youtube_podcast: YouTubePodcast):
     print(f"done with {youtube_podcast.name}")
 
 
-def generate_custom_list_rss_file(custom_list_id):
+def generate_custom_list_rss_file_from_id(custom_list_id:int):
     custom_list = CustomList.objects.all().filter(id=custom_list_id).first()
+    if custom_list:
+        _generate_custom_list_rss_file(custom_list)
+
+
+def _generate_custom_list_rss_file(custom_list):
     episodes = []
     for podcast in custom_list.customlistentry_set.all():
         youtube_podcast = podcast.podcast
         if youtube_podcast:
-            videos = youtube_podcast.youtubevideo_set.all().exclude(Q(hide=True) | Q(manually_hide=True))
+            videos = filter_for_public_videos(youtube_podcast)
             episodes.extend([
                 Episode(
                     id=video.video_id if youtube_podcast.youtube_id else f"{video.date}-{video.get_title}",
@@ -109,6 +114,9 @@ def generate_custom_list_rss_file(custom_list_id):
     p.rss_file(custom_list.feed_file_location)
     print(f"done with {custom_list.name}")
 
+
+def filter_for_public_videos(youtube_podcast : YouTubePodcast):
+    return youtube_podcast.youtubevideo_set.all().exclude(Q(hide=True) | Q(manually_hide=True) | Q(published=False)).order_by('-date')
 
 def generate_external_rss_feed_rss_file(rss_podcast_feed: RSSPodcastFeed):
     my_podcast = Podcast()
