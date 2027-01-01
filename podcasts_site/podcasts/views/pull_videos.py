@@ -6,12 +6,12 @@ from pathlib import Path
 
 import yt_dlp
 from django.conf import settings
-from yt_dlp.utils import ExtractorError, DownloadCancelled
+from yt_dlp.utils import ExtractorError
 
 from podcasts.models import YouTubePodcast, ARCHIVE_FOLDER_PATH, TroubleRecord
 from podcasts.views.automatically_hide_videos import automatically_hide_videos
 from podcasts.views.delete_videos_that_are_not_properly_tracked import delete_videos_that_are_not_properly_tracked
-from podcasts.views.generate_rss_file import generate_rss_file
+from podcasts.views.generate_rss_file import generate_rss_file_from_id
 from podcasts.views.match_filter import match_filter
 from podcasts.views.setup_logger import Loggers, error_logging_level, warn_logging_level
 from podcasts.views.update_archive_file import update_archive_file
@@ -198,7 +198,7 @@ def pull_videos(youtube_podcast):
     delete_videos_that_are_not_properly_tracked(youtube_podcast)
     automatically_hide_videos(youtube_podcast)
     update_archive_file(youtube_podcast)
-    generate_rss_file(youtube_podcast)
+    generate_rss_file_from_id(youtube_podcast.id)
     try:
         yt_opts = {
             'verbose': True,
@@ -245,6 +245,6 @@ def pull_videos(youtube_podcast):
     delete_videos_that_are_not_properly_tracked(youtube_podcast)
     automatically_hide_videos(youtube_podcast)
     update_archive_file(youtube_podcast)
-    generate_rss_file(youtube_podcast)
+    generate_rss_file_from_id(youtube_podcast.id)
     youtube_podcast.being_processed = False
     youtube_podcast.save()

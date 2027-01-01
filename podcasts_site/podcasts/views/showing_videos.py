@@ -4,7 +4,7 @@ from querystring_parser import parser
 
 from podcasts.models import YouTubePodcast, CronSchedule, YouTubeVideo, CustomList, CustomListEntry, RSSPodcastFeed
 from podcasts.views.delete_podcast import delete_podcast
-from podcasts.views.generate_rss_file import generate_rss_file, generate_custom_list_rss_file, generate_rss_file_from_id
+from podcasts.views.generate_rss_file import generate_custom_list_rss_file, generate_rss_file_from_id
 from podcasts.views.reset_podcast import reset_podcast
 from podcasts.views.setup_logger import Loggers
 
